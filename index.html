@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>Portal da Academia</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="cartao login">
+    <p class="etiqueta">IFPI · Portal da Academia</p>
+    <h1>Acesso do Aluno</h1>
+    <p>Entre para consultar seus exercícios e seu plano de treinamento.</p>
+    <form action="/login" method="POST">
+      <label for="matricula">Matrícula (e-mail)</label>
+      <input id="matricula" name="matricula" type="email" autocomplete="username" placeholder="seuemail@exemplo.com" required>
+      <label for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
+      <button type="submit">Acessar portal</button>
+    </form>
+    <p id="mensagem" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

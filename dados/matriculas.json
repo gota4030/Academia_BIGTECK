@@ -1,0 +1,104 @@
+[
+    {
+        "matricula": "robson@gmail.com",
+        "senha": "Robson123",
+        "nome": "Robson",
+        "foco": "Perca de peso",
+        "treino": "Treino A",
+        "exercicios": [
+            {
+                "exercicio": "Agachamento",
+                "series": 3,
+                "repeticoes": 12
+            },
+            {
+                "exercicio": "Supino",
+                "series": 3,
+                "repeticoes": 10
+            },
+            {
+                "exercicio": "Remada",
+                "series": 3,
+                "repeticoes": 15
+            },
+            {
+                "exercicio": "Abdominal",
+                "series": 3,
+                "repeticoes": 15
+            },
+            {
+                "exercicio" : "Esteira",
+                "minutos": 10,
+                "series": 3
+            }
+        ]
+    },
+    {
+        "matricula": "gustavo@gmail.com",
+        "senha": "Gustavo123",
+        "nome": "Gustavo Henrique",
+        "foco": "TAF",
+        "treino": "Treino B",
+        "exercicios": [
+            {
+                "exercicio": "Remada pronada",
+                "series": 4,
+                "repeticoes": 12
+            },
+            {
+                "exercicio": "Flexão",
+                "series": 4,
+                "repeticoes": 12
+            },
+            {
+                "exercicio": "Remada",
+                "series": 4,
+                "repeticoes": 15
+            },
+            {
+                "exercicio": "Abdominal",
+                "series": 4,
+                "repeticoes": 15
+            },
+            {
+                "exercicio" : "Barra Fixa",
+                "series": 4,
+                "repeticoes": 12
+            }
+        ]
+        
+    },
+    {
+        "matricula": "marilia@gmail.com",
+        "senha": "Marilia123",
+        "nome": "Marilia",
+        "foco": "Hipertrofia",
+        "treino": "Treino C",
+        "exercicios": [
+            {
+                "exercicio": "Agachamento",
+                "series": 4,
+                "repeticoes": 12
+            },
+            {
+                "exercicio": "Leg Press",
+                "series": 4,
+                "repeticoes": 10
+            },
+            {
+                "exercicio": "Flexora",
+                "series": 4,
+                "repeticoes": 15
+            },
+            {
+                "exercicio": "Extensora",
+                "series": 4,
+                "repeticoes": 15
+            },
+            {
+                "exercicio" : "caminhada",
+                "minutos": 20
+            }
+        ]
+    }
+]

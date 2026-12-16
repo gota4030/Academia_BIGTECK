@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>Meus treinos | Portal da Academia</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="cartao">
+    <p class="etiqueta">IFPI · Portal da Academia</p>
+    <h1>Olá, {{NOME}}!</h1>
+    <p class="subtitulo">Confira seu plano de treinamento e acompanhe seus exercícios.</p>
+
+    <section class="dados-aluno" aria-label="Informações do aluno">
+      <p><strong>Foco:</strong> {{FOCO}}</p>
+      <p><strong>Plano:</strong> {{TREINO}}</p>
+      <p><strong>Matrícula:</strong> {{MATRICULA}}</p>
+    </section>
+
+    <section class="resumo" aria-label="Resumo do treino">
+      <div class="indicador">Exercícios<strong>{{TOTAL_EXERCICIOS}}</strong></div>
+      <div class="indicador">Total de séries<strong>{{TOTAL_SERIES}}</strong></div>
+      <div class="indicador">Aeróbico<strong>{{TOTAL_MINUTOS}} min</strong></div>
+    </section>
+
+    <h2>Meu treino</h2>
+    <p class="descricao">Siga as orientações do seu instrutor e respeite seus limites.</p>
+
+    <div class="tabela">
+      <table>
+        <thead>
+          <tr>
+            <th>Exercício</th>
+            <th>Séries</th>
+            <th>Repetições</th>
+            <th>Duração</th>
+          </tr>
+        </thead>
+        <tbody>{{EXERCICIOS}}</tbody>
+      </table>
+    </div>
+
+    <a class="botao" href="/">Voltar ao login</a>
+  </main>
+</body>
+</html>
