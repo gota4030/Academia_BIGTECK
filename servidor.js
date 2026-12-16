@@ -154,7 +154,7 @@ const servidor = http.createServer(function (requisicao, resposta) {
             return;
         }
 
-        if (requisicao.url === "/app.js") {
+        if (requisicao.url === "app.js") {
             enviarArquivo(resposta, "app.js", "text/javascript; charset=utf-8");
             return;
         }
