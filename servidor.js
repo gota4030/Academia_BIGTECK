@@ -149,7 +149,7 @@ const servidor = http.createServer(function (requisicao, resposta) {
             return;
         }
 
-        if (requisicao.url === "/style.css") {
+        if (requisicao.url === "style.css") {
             enviarArquivo(resposta, "style.css", "text/css; charset=utf-8");
             return;
         }
