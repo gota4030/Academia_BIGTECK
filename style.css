@@ -188,11 +188,3 @@ a:focus-visible {
         font-size: 14px;
     }
 }
-
-
-/* Destaque condicional: exercícios com quatro séries ou mais */
-tr.destaque td {
-    background: #edf6f4;
-    color: #087443;
-    font-weight: bold;
-}

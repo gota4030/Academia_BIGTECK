@@ -1,35 +1,54 @@
 const http = require("node:http");
 const fs = require("node:fs");
+const path = require("node:path");
+
+const PORTA = 3000;
+const HOST = "127.0.0.1";
+const PASTA = __dirname;
+const ARQUIVOS_PUBLICOS = {
+    "/": { arquivo: "index.html", tipo: "text/html; charset=utf-8" },
+    "/index.html": { arquivo: "index.html", tipo: "text/html; charset=utf-8" },
+    "/style.css": { arquivo: "style.css", tipo: "text/css; charset=utf-8" },
+    "/app.js": { arquivo: "app.js", tipo: "text/javascript; charset=utf-8" }
+};
 
 function enviarArquivo(resposta, arquivo, tipo, status = 200) {
-    const conteudo = fs.readFileSync(__dirname + "/" + arquivo);
-    resposta.writeHead(status, { "Content-Type": tipo });
-    resposta.end(conteudo);
+    const caminho = path.join(PASTA, arquivo);
+    try {
+        const conteudo = fs.readFileSync(caminho);
+        resposta.writeHead(status, {
+            "Content-Type": tipo,
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store"
+        });
+        resposta.end(conteudo);
+    } catch (erro) {
+        console.error("Erro ao abrir arquivo:", caminho, erro.message);
+        resposta.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        resposta.end("Não foi possível carregar esta página.");
+    }
 }
 
-function carregarAlunos() {
-    const texto = fs.readFileSync(
-        __dirname + "/dados/matriculas.json", "utf-8"
-    );
-    return JSON.parse(texto);
+function carregarEstudantes() {
+    const caminho = path.join(PASTA, "dados", "matriculas.json");
+    const texto = fs.readFileSync(caminho, "utf-8");
+    const estudantes = JSON.parse(texto);
+    if (!Array.isArray(estudantes)) {
+        throw new Error("O arquivo matriculas.json precisa conter uma lista de alunos.");
+    }
+    return estudantes;
 }
 
 function autenticar(matricula, senha) {
-    const alunos = carregarAlunos();
-
-    for (let i = 0; i < alunos.length; i++) {
-        const aluno = alunos[i];
-
-        if (aluno.matricula === matricula && aluno.senha === senha) {
-            return aluno;
-        }
-    }
-
-    return null;
+    const estudantes = carregarEstudantes();
+    return estudantes.find((aluno) =>
+        String(aluno.matricula).toLowerCase() === String(matricula).trim().toLowerCase() &&
+        aluno.senha === senha
+    ) || null;
 }
 
 function escaparHTML(valor) {
-    return String(valor)
+    return String(valor ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
@@ -37,142 +56,123 @@ function escaparHTML(valor) {
         .replaceAll("'", "&#39;");
 }
 
-function gerarPortal(aluno) {
-    let linhas = "";
-    let totalSeries = 0;
-    let totalMinutos = 0;
-    const exercicios = aluno.exercicios;
+function numeroSeguro(valor) {
+    const numero = Number(valor);
+    return Number.isFinite(numero) && numero >= 0 ? numero : 0;
+}
 
-    for (let i = 0; i < exercicios.length; i++) {
-        const exercicio = exercicios[i];
-
-        let series = "—";
-        let repeticoes = "—";
-        let minutos = "—";
-        let quantidadeSeries = 0;
-        let classe = "";
-
-        if (exercicio.series !== undefined) {
-            quantidadeSeries = Number(exercicio.series);
-            series = quantidadeSeries + " série(s)";
-            totalSeries += quantidadeSeries;
-        }
-
-        if (exercicio.repeticoes !== undefined) {
-            repeticoes = exercicio.repeticoes + " repetições";
-        }
-
-        if (exercicio.minutos !== undefined) {
-            minutos = exercicio.minutos + " minutos";
-            totalMinutos += Number(exercicio.minutos);
-        }
-
-        if (quantidadeSeries >= 4) {
-            classe = "destaque";
-        }
-
-        linhas += `
-            <tr class="${classe}">
-                <td>${escaparHTML(exercicio.exercicio)}</td>
-                <td>${series}</td>
-                <td>${repeticoes}</td>
-                <td>${minutos}</td>
-            </tr>`;
+function gerarLinhasExercicios(exercicios) {
+    if (!Array.isArray(exercicios) || exercicios.length === 0) {
+        return '<tr><td colspan="4">Nenhum exercício cadastrado.</td></tr>';
     }
 
-    let html = fs.readFileSync(
-        __dirname + "/paginas/portal.html", "utf-8"
-    );
+    return exercicios.map((exercicio, indice) => {
+        const nome = escaparHTML(exercicio.exercicio || `Exercício ${indice + 1}`);
+        const series = exercicio.series !== undefined
+            ? `${numeroSeguro(exercicio.series)} série(s)`
+            : "—";
+        const repeticoes = exercicio.repeticoes !== undefined
+            ? `${numeroSeguro(exercicio.repeticoes)} repetições`
+            : "—";
+        const duracao = exercicio.minutos !== undefined
+            ? `${numeroSeguro(exercicio.minutos)} minuto(s)`
+            : "—";
 
-    html = html.replace("{{NOME}}", () => escaparHTML(aluno.nome));
-    html = html.replace("{{MATRICULA}}", () => escaparHTML(aluno.matricula));
-    html = html.replace("{{FOCO}}", () => escaparHTML(aluno.foco));
-    html = html.replace("{{TREINO}}", () => escaparHTML(aluno.treino));
-    html = html.replace("{{TOTAL_EXERCICIOS}}", exercicios.length);
-    html = html.replace("{{TOTAL_SERIES}}", totalSeries);
-    html = html.replace("{{TOTAL_MINUTOS}}", totalMinutos);
-    html = html.replace("{{EXERCICIOS}}", () => linhas);
+        return `<tr>
+            <td>${nome}</td>
+            <td>${series}</td>
+            <td>${repeticoes}</td>
+            <td>${duracao}</td>
+        </tr>`;
+    }).join("");
+}
 
+function gerarPortal(estudante) {
+    const exercicios = Array.isArray(estudante.exercicios) ? estudante.exercicios : [];
+    const totalExercicios = exercicios.length;
+    const totalSeries = exercicios.reduce((total, item) => total + numeroSeguro(item.series), 0);
+    const totalMinutos = exercicios.reduce((total, item) => total + numeroSeguro(item.minutos), 0);
+
+    let html = fs.readFileSync(path.join(PASTA, "paginas", "portal.html"), "utf-8");
+    const substituicoes = {
+        "{{NOME}}": escaparHTML(estudante.nome || "Aluno"),
+        "{{MATRICULA}}": escaparHTML(estudante.matricula || ""),
+        "{{FOCO}}": escaparHTML(estudante.foco || "Não informado"),
+        "{{TREINO}}": escaparHTML(estudante.treino || "Não informado"),
+        "{{TOTAL_EXERCICIOS}}": String(totalExercicios),
+        "{{TOTAL_SERIES}}": String(totalSeries),
+        "{{TOTAL_MINUTOS}}": String(totalMinutos),
+        "{{EXERCICIOS}}": gerarLinhasExercicios(exercicios)
+    };
+
+    for (const [marcador, valor] of Object.entries(substituicoes)) {
+        html = html.replaceAll(marcador, valor);
+    }
     return html;
 }
 
 function processarLogin(requisicao, resposta) {
     let dados = "";
-
     requisicao.setEncoding("utf8");
 
-    requisicao.on("data", function (parte) {
+    requisicao.on("data", (parte) => {
         dados += parte;
+        if (dados.length > 10000) {
+            resposta.writeHead(413, { "Content-Type": "text/plain; charset=utf-8" });
+            resposta.end("Dados do formulário muito grandes.");
+            requisicao.destroy();
+        }
     });
 
-    requisicao.on("end", function () {
+    requisicao.on("end", () => {
+        if (resposta.writableEnded) return;
         try {
             const formulario = new URLSearchParams(dados);
-            const matricula = formulario.get("matricula");
-            const senha = formulario.get("senha");
+            const matricula = formulario.get("matricula") || "";
+            const senha = formulario.get("senha") || "";
             const aluno = autenticar(matricula, senha);
 
-            resposta.setHeader("Cache-Control", "no-store");
-
-            if (aluno === null) {
-                console.log("Acesso negado");
-                enviarArquivo(
-                    resposta,
-                    "paginas/erro.html",
-                    "text/html; charset=utf-8",
-                    401
-                );
-            } else {
-                console.log("Acesso autorizado: " + aluno.matricula);
-
-                const html = gerarPortal(aluno);
-
-                resposta.writeHead(200, {
-                    "Content-Type": "text/html; charset=utf-8"
-                });
-                resposta.end(html);
+            if (!aluno) {
+                console.log("Tentativa de acesso negada.");
+                enviarArquivo(resposta, "paginas/erro.html", "text/html; charset=utf-8", 401);
+                return;
             }
-        } catch (erro) {
-            console.error(erro.message);
-            resposta.writeHead(500, {
-                "Content-Type": "text/plain; charset=utf-8"
+
+            console.log("Acesso autorizado:", aluno.matricula);
+            const html = gerarPortal(aluno);
+            resposta.writeHead(200, {
+                "Content-Type": "text/html; charset=utf-8",
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff"
             });
-            resposta.end("Erro interno do servidor.");
+            resposta.end(html);
+        } catch (erro) {
+            console.error("Erro durante o login:", erro.message);
+            resposta.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+            resposta.end("Erro interno. Verifique os dados da academia e tente novamente.");
         }
     });
 }
 
-const servidor = http.createServer(function (requisicao, resposta) {
+const servidor = http.createServer((requisicao, resposta) => {
+    const url = new URL(requisicao.url, `http://${requisicao.headers.host || `${HOST}:${PORTA}`}`);
+
     if (requisicao.method === "GET") {
-        if (requisicao.url === "/" || requisicao.url === "/index.html") {
-            enviarArquivo(resposta, "index.html", "text/html; charset=utf-8");
-            return;
-        }
-
-        if (requisicao.url === "style.css") {
-            enviarArquivo(resposta, "style.css", "text/css; charset=utf-8");
-            return;
-        }
-
-        if (requisicao.url === "app.js") {
-            enviarArquivo(resposta, "app.js", "text/javascript; charset=utf-8");
+        const recurso = ARQUIVOS_PUBLICOS[url.pathname];
+        if (recurso) {
+            enviarArquivo(resposta, recurso.arquivo, recurso.tipo);
             return;
         }
     }
 
-    if (requisicao.method === "POST" && requisicao.url === "/login") {
+    if (requisicao.method === "POST" && url.pathname === "/login") {
         processarLogin(requisicao, resposta);
         return;
     }
 
-    resposta.writeHead(404, {
-        "Content-Type": "text/plain; charset=utf-8"
-    });
+    resposta.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     resposta.end("Página não encontrada.");
 });
 
 servidor.listen(3000, "0.0.0.0");
-
-{
     console.log("Servidor iniciado em http://localhost:3000");
-});
